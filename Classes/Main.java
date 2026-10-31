@@ -70,7 +70,7 @@ private static Scanner input = new Scanner(System.in);
                         System.out.println("Falied adding the rider.");
 
                   } catch (IllegalArgumentException e) {
-                        System.out.println("Error adding driver: " + e.getMessage());
+                        System.out.println("Error adding rider: " + e.getMessage());
                     }
                     break;
 

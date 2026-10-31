@@ -240,8 +240,26 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
             history.findFirst();
             while (true) {
                 IRide ride = history.retrieve();
-                removeFromHistory(ride.getDriver(), ride.getRideId());
-                rides.removeRideById(ride.getRideId());
+
+                // Remove the ride from every rider's history before deleting it
+                if (ride instanceof IPrivateRide) {
+                    // a private ride has exactly one rider
+                    removeFromHistory(((IPrivateRide) ride).getRider(), ride.getRideId());
+                } else if (ride instanceof ISharedRide) {
+                    // a shared ride has several participants
+                    LinkedList<IRider> participants = ((ISharedRide) ride).getParticipants();
+                    if (!participants.empty()) {
+                        participants.findFirst();
+                        while (true) {
+                            removeFromHistory(participants.retrieve(), ride.getRideId());
+                            if (participants.last()) break;
+                            participants.findNext();
+                        }
+                    }
+                }
+
+                removeFromHistory(ride.getDriver(), ride.getRideId());  // driver's own history
+                rides.removeRideById(ride.getRideId());                 // global ride list
 
                 if (history.empty()) break;
                 history.findFirst();
