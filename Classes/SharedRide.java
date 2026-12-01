@@ -1,68 +1,32 @@
 public class SharedRide extends Ride implements ISharedRide{
 
- private LinkedList<IRider> participants;
+private final IBST<Integer, IRider> participants;
 
-   public SharedRide(String pickupLocation, IDateTime pickupTime,
-                      IDateTime dropoffTime, String dropoffLocation,
-                       IDriver driver) {
-        super(pickupLocation, pickupTime, dropoffTime, dropoffLocation, driver);
-        this.participants = new LinkedList<IRider>();
+   public SharedRide(int rideId, String pickupLocation, String dropoffLocation,
+                         ITimeSlot timeSlot, IDriver driver) {
+    super(rideId, pickupLocation, dropoffLocation, timeSlot, driver);
+    this.participants = new BST<>();
+
     }
 
 
     public LinkedList<IRider> getParticipants(){
-    return participants;
+      return participants.inOrder();
    }
 
     public boolean addParticipant(IRider rider) {
-        if (rider == null || hasRider(rider.getId()))
-            return false;
-        
-        if (!participants.empty()) {          // move current to the last node first
-            participants.findFirst();
-            while (!participants.last())
-                participants.findNext();
-        }
-        participants.insert(rider);          
-        return true;
+      if (rider == null) 
+        return false;
+      return participants.insert(rider.getId(), rider);
     }
 
     public boolean removeParticipantById(int riderId){
-        if (participants.empty())
-            return false;
-        participants.findFirst();
-        while (!participants.last()){
-            if (participants.retrieve().getId() == riderId){
-                participants.remove();
-                return true;
-            }
-            participants.findNext();
-        }
-        if (participants.retrieve().getId() == riderId){
-                participants.remove();
-                return true;
-            }
-        return false;
-
-
-
+      return participants.removeKey(riderId);
     }
 
 
    public boolean hasRider(int riderId){
-    if (participants.empty())
-        return false;
-
-    participants.findFirst();
-    while (!participants.last()){
-        if (participants.retrieve().getId() == riderId)
-            return true;
-        participants.findNext();
-   }
-   if (participants.retrieve().getId() == riderId)
-            return true;
-
-return false;
+      return participants.findKey(riderId);
 }
 
     public boolean isEmpty() {
@@ -72,17 +36,18 @@ return false;
     //With concatenation
 public String toString() {
     String result = super.toString() + "\n" + "Type: Shared" + "\n" + "Riders: ";
-    if (participants.empty()) {
+    LinkedList<IRider> list = getParticipants();
+    if (list.empty()) {
         return result + "none";
     }
-    participants.findFirst();
+    list.findFirst();
     while (true) {
-        IRider r = participants.retrieve();
+        IRider r = list.retrieve();
         result = result + r.getName() + " (ID " + r.getId() + ")";
-        if (participants.last()) 
+        if (list.last()) 
              break;
         result = result + ", ";        // comma between riders, none after the last
-        participants.findNext();
+        list.findNext();
     }
     return result;
 }
