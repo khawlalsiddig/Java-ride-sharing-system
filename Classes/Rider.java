@@ -7,7 +7,7 @@ public class Rider extends Person implements IRider {
         this.email = email;
         this.homeCity = homeCity;
     }
- 
+    
     public String getEmail() {
         return email;
     }

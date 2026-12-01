@@ -4526,3 +4526,18 @@ INFO: Unsupported notification method: $/setTrace
 2026.12.01 21:52:07 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\SharedRide.java. Using fallback presentation compiler.
 2026.12.01 21:52:09 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\SharedRide.java. Using fallback presentation compiler.
 2026.12.01 21:52:13 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\SharedRide.java. Using fallback presentation compiler.
+2026.12.01 21:54:20 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\SharedRide.java. Using fallback presentation compiler.
+Dec 01, 2026 9:54:20 PM org.eclipse.lsp4j.jsonrpc.RemoteEndpoint handleCancellation
+WARNING: Unmatched cancel notification for request id 5828
+2026.12.01 21:54:20 WARN  no build target for: C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java
+2026.12.01 21:54:20 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.01 21:54:20 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.01 21:54:20 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+Dec 01, 2026 9:54:20 PM org.eclipse.lsp4j.jsonrpc.RemoteEndpoint handleCancellation
+WARNING: Unmatched cancel notification for request id 5834
+2026.12.01 21:54:20 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+Dec 01, 2026 9:54:21 PM org.eclipse.lsp4j.jsonrpc.RemoteEndpoint handleCancellation
+WARNING: Unmatched cancel notification for request id 5836
+2026.12.01 21:54:20 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.01 21:54:21 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.01 21:54:22 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
