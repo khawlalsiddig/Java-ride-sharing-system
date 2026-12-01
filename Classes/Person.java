@@ -2,14 +2,13 @@ public abstract class Person implements IPerson {
     private final int id;
     private String name;
     private String phoneNumber;
-    private LinkedList<IRide> rideHistory;
-
+    private BST<ITimeSlot, IRide> schedule; // BST to store the rides associated with this person
     //Person constructor
     protected Person(int id, String name, String phoneNumber) {
         this.id = id;
         this.name = name;
         setPhoneNumber(phoneNumber); 
-        this.rideHistory = new LinkedList<>();
+        this.schedule = new BST<>();
     }
     
     //return the unique ID of this person.
@@ -20,10 +19,7 @@ public abstract class Person implements IPerson {
     public String getName(){
         return name;
     }
-    //Sets the full name of this person.
-    public void setName(String name){
-    this.name = name;
-}
+    
     //return the phone number of this person.
     public String getPhoneNumber(){
         return phoneNumber;
@@ -40,10 +36,10 @@ public abstract class Person implements IPerson {
         }
         this.phoneNumber = phoneNumber;
     }
-    //return the list of rides associated with this person (as a rider, or as an assigned driver).
-     public LinkedList<IRide> getRideHistory() {
-        return rideHistory;
-    }
+
+    IBST<ITimeSlot, IRide> getSchedule(){
+        return schedule;
+     }
 
     // Returns a formatted string describing this person.
     @Override
