@@ -1,6 +1,7 @@
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.util.Scanner;
 
 public class RideSharingSystem implements IRideSharingSystem {
@@ -29,7 +30,7 @@ public class RideSharingSystem implements IRideSharingSystem {
                 if (!addRider(rider)) continue; // skip duplicates or invalid entries
             }
             return true;
-        } catch (FileNotFoundException | NumberFormatException e) {
+        } catch (FileNotFoundException e | IllegalArgumentException e) {
             return false;
         }
         
@@ -56,7 +57,7 @@ public class RideSharingSystem implements IRideSharingSystem {
         }
         return true;
 
-    } catch (FileNotFoundException | NumberFormatException e) {
+    } catch (FileNotFoundException | IllegalArgumentException e) {
             return false;
         }
 }
