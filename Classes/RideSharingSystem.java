@@ -5,15 +5,17 @@ import java.io.IOException;
 import java.util.Scanner;
 
 public class RideSharingSystem implements IRideSharingSystem {
-IBST<Integer, IRider> riders;
-IBST<String, IBST<Integer, IRider>> ridersByCity;
-IBST<String, IBST<Integer, IRider>> ridersByEmail;
-IBST<Integer, IDriver> drivers;
-IBST<String, IDriver> driversByPlate;
-IBST<VehicleType, IBST<Integer, IDriver>> driversByType;
-IBST<Integer, IRide> rides;
-IBST<String, IBST<Integer, IRide>> ridesByPickupLocation;
-IBST<IDateTime, IBST<Integer, IRide>> ridesByPickupTime;
+
+private IBST<Integer, IRider> riders;
+private IBST<String, IBST<Integer, IRider>> ridersByCity;
+private IBST<String, IBST<Integer, IRider>> ridersByEmail;
+private IBST<Integer, IDriver> drivers;
+private IBST<String, IDriver> driversByPlate;
+private IBST<VehicleType, IBST<Integer, IDriver>> driversByType;
+private IBST<Integer, IRide> rides;
+private IBST<String, IBST<Integer, IRide>> ridesByPickupLocation;
+private IBST<IDateTime, IBST<Integer, IRide>> ridesByPickupTime;
+private int nextRideId;
 
     public RideSharingSystem() {
         riders = new BST<>();
@@ -25,6 +27,7 @@ IBST<IDateTime, IBST<Integer, IRide>> ridesByPickupTime;
         rides = new BST<>();
         ridesByPickupLocation = new BST<>();
         ridesByPickupTime = new BST<>();
+        nextRideId = 1; // Start ride IDs from 1
     }
     
 	// Loads riders from a CSV file.
@@ -277,30 +280,49 @@ public boolean addDriver(IDriver driver) {
      * - The ride must not conflict with the driver's current schedule.
      * It returns true if scheduled; false otherwise
      */
-    public boolean schedulePrivateRide(String pickupLocation, IDateTime pickupTime, IDateTime dropoffTime, String dropoffLocation, int riderId, int driverId) {
-           //pickupTime before dropoffTime
-        if(pickupTime == null || dropoffTime == null || pickupTime.compareTo(dropoffTime) > 0)
-            return false;
+    public int schedulePrivateRide(String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int riderId, int driverId) {
+        if(timeSlot == null )
+            return -1;
            //rider and driver existence checks frist
-        IRider rider = riders.findById(riderId);       
-        IDriver driver = drivers.findById(driverId);
+        IRider rider = searchRiderById(riderId);     
+        IDriver driver = searchDriverById(driverId);
         if (rider == null || driver == null) 
-            return false;
+            return -1;
             //The ride must not conflict with the rider's current schedule.
             // The ride must not conflict with the driver's current schedule.
-        if (hasPrivateConflict(riderId,driverId,pickupTime,dropoffTime))
-            return false;
+       if (rider.getSchedule().findKey(timeSlot) || driver.getSchedule().findKey(timeSlot))
+            return -1;
 
         PrivateRide ride;
         try {   // the constructor rejects blank locations, before an ID is used
-            ride = new PrivateRide(pickupLocation, pickupTime, dropoffTime,dropoffLocation, driver, rider);
+          ride = new PrivateRide(nextRideId, pickupLocation, dropoffLocation,
+                           timeSlot, rider, driver);
         } catch (IllegalArgumentException e) {
-            return false;
+          return -1;
+      } 
+
+        rides.insert(ride.getRideId(), ride); //ById Tree adding 
+
+        if (ridesByPickupLocation.findKey(pickupLocation)) {
+         ridesByPickupLocation.retrieve().insert(ride.getRideId(), ride);
+        } else {
+        IBST<Integer, IRide> inner = new BST<>();
+        inner.insert(ride.getRideId(), ride);
+        ridesByPickupLocation.insert(pickupLocation, inner);
+    }
+       if (ridesByPickupTime.findKey(timeSlot.getStart())) {
+         ridesByPickupTime.retrieve().insert(ride.getRideId(), ride);
+        } else {
+            IBST<Integer, IRide> inner = new BST<>();
+        inner.insert(ride.getRideId(), ride);
+        ridesByPickupTime.insert(timeSlot.getStart(), inner);
         }
-        rides.addRide(ride);
-        addToHistory(rider, ride);
-        addToHistory(driver, ride);
-        return true;
+
+        rider.getSchedule().insert(timeSlot, ride);
+        driver.getSchedule().insert(timeSlot, ride);
+
+        nextRideId++;
+        return ride.getRideId();
     }
 
 
