@@ -1,6 +1,7 @@
 
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.util.Scanner;
 
 public class RideSharingSystem implements IRideSharingSystem {
@@ -29,7 +30,7 @@ public class RideSharingSystem implements IRideSharingSystem {
                 if (!addRider(rider)) continue; // skip duplicates or invalid entries
             }
             return true;
-        } catch (FileNotFoundException | NumberFormatException e) {
+        } catch (FileNotFoundException e | IllegalArgumentException e) {
             return false;
         }
         
@@ -56,7 +57,7 @@ public class RideSharingSystem implements IRideSharingSystem {
         }
         return true;
 
-    } catch (FileNotFoundException | NumberFormatException e) {
+    } catch (FileNotFoundException | IllegalArgumentException e) {
             return false;
         }
 }
@@ -329,7 +330,7 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
                 return false;
             ridersList[i] =rider;
 
-            for (int j = 0; j < i; j++) {// لي ؟
+            for (int j = 0; j < i; j++) {
             if (riderIds[j] == riderIds[i]) //Same rider listed twice
                 return false; }
           }       
