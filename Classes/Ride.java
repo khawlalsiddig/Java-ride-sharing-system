@@ -1,28 +1,24 @@
 public abstract class Ride implements IRide  {
 
-    private static int nextRideId = 1;      // shared counter: next ID to hand out
+    private final ITimeSlot timeSlot;
     private final int rideId;               // unique internal ride ID (immutable)
-    private String pickupLocation;
-    private String dropoffLocation;
-    private final IDateTime pickupTime;     // immutable
-    private final IDateTime dropoffTime;    // immutable
-    private IDriver driver;
+    private final String pickupLocation;
+    private final String dropoffLocation;
+    private final IDriver driver;
 
 
-    protected Ride(String pickupLocation, IDateTime pickupTime,
-                   IDateTime dropoffTime, String dropoffLocation, IDriver driver) {
+    protected Ride(int rideId,String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, IDriver driver) {
         checkLocation(pickupLocation, "Pickup location");
         checkLocation(dropoffLocation, "Drop-off location");
-        if (pickupTime == null || dropoffTime == null) {
-            throw new IllegalArgumentException("Pickup and drop-off times are required.");
+        if (timeSlot == null) {
+            throw new IllegalArgumentException("A ride must have a time slot.");
         }
         if (driver == null) {
             throw new IllegalArgumentException("A ride must have a driver.");
         }
-        this.rideId = nextRideId++ ;
+        this.rideId = rideId ;
         this.pickupLocation = pickupLocation;
-        this.pickupTime = pickupTime;
-        this.dropoffTime = dropoffTime;
+        this.timeSlot = timeSlot;
         this.dropoffLocation = dropoffLocation;
         this.driver = driver;
     }
@@ -41,46 +37,24 @@ public abstract class Ride implements IRide  {
     
     public String getPickupLocation() { return pickupLocation; }
 
-    public IDateTime getPickupTime() { return pickupTime; }
-
     public String getDropoffLocation() { return dropoffLocation; }
-  
-    public IDateTime getDropoffTime() { return dropoffTime; }
+
+    public ITimeSlot getTimeSlot() { return timeSlot; }
 
     public IDriver getDriver() { return driver; }
     
- //Setters
-
-    public void setPickupLocation(String pickupLocation) {
-        checkLocation(pickupLocation, "Pickup location");
-        this.pickupLocation = pickupLocation;
-    }
-
-    public void setDropoffLocation(String dropoffLocation) {
-        checkLocation(dropoffLocation, "Drop-off location");
-        this.dropoffLocation = dropoffLocation;
-    }
-   
-    
-    public void setDriver(IDriver driver) {
-        if (driver == null) {
-            throw new IllegalArgumentException("A ride must have a driver.");
-        }
-        this.driver = driver;
-    }
-
 
     public abstract boolean hasRider(int riderId);
 
     public int compareTo(IRide other) {
-        return pickupLocation.compareToIgnoreCase(other.getPickupLocation());
+        return Integer.compare(rideId, other.getRideId());
     }
 
     
     public String toString() {
         return "Ride #" + rideId
-                + "\n" + pickupLocation + " (" + pickupTime.format() + ")"
-                + " -> " + dropoffLocation + " (" + dropoffTime.format() + ")"
+                + "\n" + pickupLocation + " (" + timeSlot.getStart().format() + ")"
+                + " -> " + dropoffLocation + " (" + timeSlot.getEnd().format() + ")"
                 + "\n" + "Driver: " + driver.getName() + " (ID " + driver.getId() + ")";
     }
 }

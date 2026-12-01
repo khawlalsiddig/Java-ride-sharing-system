@@ -1,12 +1,9 @@
 public class PrivateRide extends Ride implements IPrivateRide {
-  private IRider rider;
+  private final IRider rider;
 
-    public PrivateRide(String pickupLocation, IDateTime pickupTime, 
-                    IDateTime dropoffTime, String dropoffLocation,
-                    IDriver driver, IRider rider) {
-
-        super(pickupLocation, pickupTime, dropoffTime, dropoffLocation, driver);
-
+   public PrivateRide(int rideId, String pickupLocation, String dropoffLocation,
+                       ITimeSlot timeSlot, IRider rider, IDriver driver) {
+    super(rideId, pickupLocation, dropoffLocation, timeSlot, driver);
         if (rider == null) {
             throw new IllegalArgumentException("A private ride must have a rider.");
         }
@@ -15,12 +12,7 @@ public class PrivateRide extends Ride implements IPrivateRide {
 
     public IRider getRider() { return rider; }
 
-     public void setRider(IRider rider) {
-        if (rider == null) {
-            throw new IllegalArgumentException("A private ride must have a rider.");
-        }
-        this.rider = rider;
-    }
+    
 
      public boolean hasRider(int riderId) {
         return rider.getId() == riderId;
