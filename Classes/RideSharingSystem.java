@@ -5,14 +5,26 @@ import java.io.IOException;
 import java.util.Scanner;
 
 public class RideSharingSystem implements IRideSharingSystem {
-    private RiderList riders;
-    private DriverList drivers;
-    private RideList rides;
+IBST<Integer, IRider> riders;
+IBST<String, IBST<Integer, IRider>> ridersByCity;
+IBST<String, IBST<Integer, IRider>> ridersByEmail;
+IBST<Integer, IDriver> drivers;
+IBST<String, IDriver> driversByPlate;
+IBST<VehicleType, IBST<Integer, IDriver>> driversByType;
+IBST<Integer, IRide> rides;
+IBST<String, IBST<Integer, IRide>> ridesByPickupLocation;
+IBST<IDateTime, IBST<Integer, IRide>> ridesByPickupTime;
 
     public RideSharingSystem() {
-        riders = new RiderList();
-        drivers = new DriverList();
-        rides = new RideList();
+        riders = new BST<>();
+        ridersByCity = new BST<>();
+        ridersByEmail = new BST<>();
+        drivers = new BST<>();
+        driversByPlate = new BST<>();
+        driversByType = new BST<>();
+        rides = new BST<>();
+        ridesByPickupLocation = new BST<>();
+        ridesByPickupTime = new BST<>();
     }
     
 	// Loads riders from a CSV file.
@@ -115,26 +127,22 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
 
         return new DateTime(year, month, day, hour, minute);
     }
+
     public boolean addRider(IRider rider) {
-        return riders.add(rider);
+
+        return riders.insert(rider.getId(),rider) && ridersByCity.insert(rider.getHomeCity(), riders) && 
+               ridersByEmail.insert(rider.getEmail(), riders);
     }
 
-    
-    public boolean addDriver(IDriver driver) {
-        if (driver == null|| drivers.findByVehiclePlate(driver.getVehiclePlate()) != null) {
-            return false;
-        }
-        return drivers.add(driver);
-    }    
-
-    
     public IRider searchRiderById(int riderId) {
-        return riders.findById(riderId);
+        return riders.findKey(riderId);
     }
 
 
     public IRider searchRiderByEmail(String email) {
-        return riders.findByEmail(email);
+        if riders.getEmail.equals(email){
+
+        }
     }
 
 
@@ -149,10 +157,17 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
 
 
     public LinkedList<IRider> getAllRiders() {
-        return riders.getAll();
+        return riders.inOrder();
     }
 
+public boolean addDriver(IDriver driver) {
+        if (driver == null|| drivers.findByVehiclePlate(driver.getVehiclePlate()) != null) {
+            return false;
+        }
+        return drivers.add(driver);
+    }    
 
+    
     public IDriver searchDriverById(int driverId) {
         return drivers.findById(driverId);
     }
@@ -241,26 +256,8 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
             history.findFirst();
             while (true) {
                 IRide ride = history.retrieve();
-
-                // Remove the ride from every rider's history before deleting it
-                if (ride instanceof IPrivateRide) {
-                    // a private ride has exactly one rider
-                    removeFromHistory(((IPrivateRide) ride).getRider(), ride.getRideId());
-                } else if (ride instanceof ISharedRide) {
-                    // a shared ride has several participants
-                    LinkedList<IRider> participants = ((ISharedRide) ride).getParticipants();
-                    if (!participants.empty()) {
-                        participants.findFirst();
-                        while (true) {
-                            removeFromHistory(participants.retrieve(), ride.getRideId());
-                            if (participants.last()) break;
-                            participants.findNext();
-                        }
-                    }
-                }
-
-                removeFromHistory(ride.getDriver(), ride.getRideId());  // driver's own history
-                rides.removeRideById(ride.getRideId());                 // global ride list
+                removeFromHistory(ride.getDriver(), ride.getRideId());
+                rides.removeRideById(ride.getRideId());
 
                 if (history.empty()) break;
                 history.findFirst();
@@ -465,4 +462,30 @@ private void addToHistory(IPerson person, IRide ride) {
     public LinkedList<IRide> getAllRidesAlphabetically(){
          return rides.getAllAlphabetically();
     }
+
+    // Number of nodes visited when the rider-ID index is searched for this ID.
+public int nbKeyCompRiderById(int riderId){
+    LinkedList<IRider> allRiders = riders.getAll();
+    if (allRiders.empty())
+        return 0;
+
+    int comparisons = 0;
+    allRiders.findFirst();
+    while (true) {
+        comparisons++;
+        if (allRiders.retrieve().getId() == riderId)
+            break;
+        if (allRiders.last())
+            break;
+        allRiders.findNext();
+    }
+    return comparisons;
+}
+// size() of the given rider index.
+public int indexSize(IndexName index){
+    return riders.getAll().size();
+}
+// height() of the given rider index (the current in-memory index is linear).
+public int indexHeight(IndexName index){
+    return riders.getAll().empty() ? 0 : 1;
 }
