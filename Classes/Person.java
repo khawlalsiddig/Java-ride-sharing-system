@@ -37,7 +37,8 @@ public abstract class Person implements IPerson {
         this.phoneNumber = phoneNumber;
     }
 
-    IBST<ITimeSlot, IRide> getSchedule(){
+    // Returns this person’s rides (as a rider or as the driver) in a BST keyed by timeslot.
+    public IBST<ITimeSlot, IRide> getSchedule(){
         return schedule;
      }
 
