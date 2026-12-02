@@ -163,31 +163,78 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
         return riders.inOrder();
     }
 
-public boolean addDriver(IDriver driver) {
-        if (driver == null|| drivers.findByVehiclePlate(driver.getVehiclePlate()) != null) {
+    public boolean addDriver(IDriver driver) {
+        if (driver == null) {
             return false;
         }
-        return drivers.add(driver);
+
+        int id = driver.getId();
+        String plate = driver.getVehiclePlate();
+        VehicleType type = driver.getVehicleType();
+
+        // Check both unique keys before changing any index.
+        if (drivers.findKey(id) || driversByPlate.findKey(plate)) {
+            return false;
+        }
+
+        // Index 1: driver ID -> driver
+        if (!drivers.insert(id, driver)) {
+            return false;
+        }
+
+        // Index 2: vehicle plate -> driver
+        if (!driversByPlate.insert(plate, driver)) {
+            drivers.removeKey(id); // Undo the ID insertion if this fails.
+            return false;
+        }
+
+        // Index 3: vehicle type -> inner BST of driver ID -> driver
+        if (driversByType.findKey(type)) {
+            IBST<Integer, IDriver> driversOfType = driversByType.retrieve();
+
+            if (!driversOfType.insert(id, driver)) {
+                driversByPlate.removeKey(plate);
+                drivers.removeKey(id);
+                return false;
+            }
+        } else {
+            IBST<Integer, IDriver> driversOfType = new BST<>();
+            driversOfType.insert(id, driver);
+
+            if (!driversByType.insert(type, driversOfType)) {
+                driversByPlate.removeKey(plate);
+                drivers.removeKey(id);
+                return false;
+            }
+        }
+
+        return true;
     }    
 
     
     public IDriver searchDriverById(int driverId) {
-        return drivers.findById(driverId);
+        if (!drivers.findKey(driverId)) {
+            return null;
+        }
+
+        return drivers.retrieve();
     }
 
 
-    public IDriver searchDriverByVehiclePlate(String vehiclePlate) {
-        return drivers.findByVehiclePlate(vehiclePlate);
+    public LinkedList<IDriver> searchDriversByVehicleType(VehicleType vehicleType) {
+        LinkedList<IDriver> result = new LinkedList<>();
+
+        if (vehicleType == null || !driversByType.findKey(vehicleType)) {
+            return result;
+        }
+
+        IBST<Integer, IDriver> driversOfType = driversByType.retrieve();
+        return driversOfType.inOrder();
     }
 
 
-    public LinkedList<IDriver> searchDriversByVehicleType(VehicleType vehicleType) { 
-        return drivers.findByVehicleType(vehicleType);
-     }
-
-
-     public LinkedList<IDriver> getAllDrivers() {
-        return drivers.getAll();
+    public LinkedList<IDriver> getAllDrivers() {
+        return drivers.inOrder();
     }
 
     /**
@@ -250,24 +297,85 @@ public boolean addDriver(IDriver driver) {
      * - All shared rides assigned to the driver are deleted.
      * It returns true if the driver was found and removed; false otherwise
      */
-    public boolean removeDriver(int driverId) { 
-        IDriver driver = drivers.findById(driverId);
-        if (driver == null) return false;
+    public boolean removeDriver(int driverId) {
+        if (!drivers.findKey(driverId)) {
+            return false;
+        }
 
-        LinkedList<IRide> history = driver.getRideHistory();
-        if (!history.empty()) {
-            history.findFirst();
+        IDriver driver = drivers.retrieve();
+
+        LinkedList<IRide> assignedRides = driver.getSchedule().inOrder();
+
+        if (!assignedRides.empty()) {
+            assignedRides.findFirst();
+
             while (true) {
-                IRide ride = history.retrieve();
-                removeFromHistory(ride.getDriver(), ride.getRideId());
-                rides.removeRideById(ride.getRideId());
+                IRide ride = assignedRides.retrieve();
+                cancelRide(ride.getRideId());
 
-                if (history.empty()) break;
-                history.findFirst();
+                if (assignedRides.last()) {
+                    break;
+                }
+                assignedRides.findNext();
             }
         }
-        return drivers.removeById(driverId);
-}
+
+        // Remove the driver from the ID and plate indexes.
+        drivers.removeKey(driverId);
+        driversByPlate.removeKey(driver.getVehiclePlate());
+
+        // Remove the driver from the inner BST for their vehicle type.
+        VehicleType type = driver.getVehicleType();
+        if (driversByType.findKey(type)) {
+            IBST<Integer, IDriver> driversOfType = driversByType.retrieve();
+            driversOfType.removeKey(driverId);
+
+            // Remove the outer vehicle-type key if it has no drivers left.
+            if (driversOfType.empty()) {
+                driversByType.removeKey(type);
+            }
+        }
+
+        return true;
+    }
+
+    // Drivers of the vehicle type with no ride overlapping the time slot, sorted by ID.
+
+    public LinkedList<IDriver> findAvailableDrivers(
+        ITimeSlot timeSlot, VehicleType vehicleType) {
+
+        LinkedList<IDriver> available = new LinkedList<>();
+
+        if (timeSlot == null || vehicleType == null
+                || !driversByType.findKey(vehicleType)) {
+            return available;
+        }
+
+        IBST<Integer, IDriver> driversOfType = driversByType.retrieve();
+        LinkedList<IDriver> candidates = driversOfType.inOrder();
+
+        if (candidates.empty()) {
+            return available;
+        }
+
+        candidates.findFirst();
+
+        while (true) {
+            IDriver driver = candidates.retrieve();
+
+            // findKey returns true if this driver has an overlapping ride.
+            if (!driver.getSchedule().findKey(timeSlot)) {
+                available.insert(driver);
+            }
+
+            if (candidates.last()) {
+                break;
+            }
+            candidates.findNext();
+        }
+
+        return available;
+    }
 
 
 
