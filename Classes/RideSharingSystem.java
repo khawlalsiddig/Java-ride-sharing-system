@@ -30,52 +30,91 @@ private int nextRideId;
         nextRideId = 1; // Start ride IDs from 1
     }
     
-	// Loads riders from a CSV file.
-	// Returns true if loading succeeds; false otherwise.
-    public boolean loadRidersFromCSV(String ridersFilePath) {
+	// Each load method skips lines that cannot be parsed or added, and returns
+    // the number of records added, or -1 if the file cannot be opened.
+
+    public int loadRidersFromCSV(String ridersFilePath) {
+        int loadedCount = 0;
+
         try (Scanner scanner = new Scanner(new File(ridersFilePath))) {
             while (scanner.hasNextLine()) {
                 String line = scanner.nextLine().trim();
-                if (line.isEmpty()) continue;
-                String[] parts = line.split(",", -1);
-                if (parts.length < 5) return false;
-                int riderId = Integer.parseInt(parts[0].trim());
-                IRider rider = new Rider(riderId, parts[1].trim(), parts[3].trim(),
-                                            parts[2].trim(), parts[4].trim());
-                if (!addRider(rider)) continue; // skip duplicates or invalid entries
+
+                if (line.isEmpty()) {
+                    continue;
+                }
+
+                try {
+                    String[] parts = line.split(",", -1);
+
+                    if (parts.length != 5) {
+                        continue;
+                    }
+
+                    int id = Integer.parseInt(parts[0].trim());
+                    String name = parts[1].trim();
+                    String email = parts[2].trim();
+                    String phoneNumber = parts[3].trim();
+                    String homeCity = parts[4].trim();
+
+                    IRider rider =
+                            new Rider(id, name, email, phoneNumber, homeCity);
+
+                    if (addRider(rider)) {
+                        loadedCount++;
+                    }
+                } catch (IllegalArgumentException e) {
+                    // Skip this invalid record; the loop will continue with the next line.
+                }
             }
-            return true;
-        } catch (FileNotFoundException e | IllegalArgumentException e) {
-            return false;
+
+            return loadedCount;
+        } catch (FileNotFoundException e) {
+            return -1;
         }
-        
     }
 
-	// Loads drivers from a CSV file.
-	// Returns true if loading succeeds; false otherwise.
-    public boolean loadDriversFromCSV(String driversFilePath) {
-    try (Scanner scanner = new Scanner(new File(driversFilePath))) {
-        while (scanner.hasNextLine()) {
-            String line = scanner.nextLine();
-            if (line.trim().isEmpty()) continue;
+	public int loadDriversFromCSV(String driversFilePath) {
+        int loadedCount = 0;
 
-            String[] parts = line.split(",", -1);
-            if (parts.length < 5) return false;
-            int driverId = Integer.parseInt(parts[0].trim());
-            String name = parts[1].trim();
-            String email = parts[2].trim();
-            String plate = parts[3].trim();
-            VehicleType type = VehicleType.valueOf(parts[4].trim().toUpperCase());
+        try (Scanner scanner = new Scanner(new File(driversFilePath))) {
+            while (scanner.hasNextLine()) {
+                String line = scanner.nextLine().trim();
 
-            IDriver driver = new Driver(driverId, name, email, plate, type);
-            if (!addDriver(driver)) continue;   // skip duplicates or invalid entries
+                if (line.isEmpty()) {
+                    continue;
+                }
+
+                try {
+                    String[] parts = line.split(",", -1);
+
+                    if (parts.length != 5) {
+                        continue;
+                    }
+
+                    int id = Integer.parseInt(parts[0].trim());
+                    String name = parts[1].trim();
+                    String phoneNumber = parts[2].trim();
+                    String plate = parts[3].trim();
+                    VehicleType type =
+                            VehicleType.valueOf(parts[4].trim().toUpperCase());
+
+                    IDriver driver =
+                            new Driver(id, name, phoneNumber, plate, type);
+
+                    if (addDriver(driver)) {
+                        loadedCount++;
+                    }
+                } catch (IllegalArgumentException e) {
+                    // Skip malformed or invalid records and continue with the next line.
+                }
+            }
+
+            return loadedCount;
+        } catch (FileNotFoundException e) {
+            return -1;
         }
-        return true;
-
-    } catch (FileNotFoundException | IllegalArgumentException e) {
-            return false;
-        }
-}
+    }
         
 
 public boolean loadRidesFromCSV(String ridesFilePath) {
@@ -291,12 +330,7 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
 
 
 
-    /**
-     * Removes a driver and performs cascade deletion of their assigned rides:
-     * - All private rides assigned to the driver are deleted.
-     * - All shared rides assigned to the driver are deleted.
-     * It returns true if the driver was found and removed; false otherwise
-     */
+    // Removes the driver and deletes all their rides from every index and schedule.
     public boolean removeDriver(int driverId) {
         if (!drivers.findKey(driverId)) {
             return false;
