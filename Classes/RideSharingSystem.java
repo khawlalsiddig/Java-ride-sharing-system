@@ -115,44 +115,61 @@ private int nextRideId;
             return -1;
         }
     }
-        
 
-public boolean loadRidesFromCSV(String ridesFilePath) {
+        
+// Each load method skips lines that cannot be parsed or added, and returns
+// the number of records added, or -1 if the file cannot be opened.
+// Schedules each line with schedulePrivateRide/scheduleSharedRide, in file order.
+public int loadRidesFromCSV(String ridesFilePath) {
+    int loadedCount = 0;
+
     try (Scanner scanner = new Scanner(new File(ridesFilePath))) {
         while (scanner.hasNextLine()) {
             String line = scanner.nextLine().trim();
             if (line.isEmpty()) continue;
-            String[] parts = line.split(",", -1);
-            if (parts.length < 7) return false;
 
-            String type = parts[0].trim().toUpperCase();
-            String pickupLocation = parts[1].trim();
-            IDateTime pickupTime = parseDate(parts[2].trim());
-            IDateTime dropoffTime = parseDate(parts[3].trim());
-            String dropoffLocation = parts[4].trim();
-            int driverId = Integer.parseInt(parts[5].trim());
+            try {                                                    //Bad line continues to next line, no exception thrown
+                String[] parts = line.split(",", -1);
+                if (parts.length != 7) continue;                     
 
-            if (type.equals("PRIVATE")) {
-                // parts[6] is a single rider id
-                int riderId = Integer.parseInt(parts[6].trim());
-                schedulePrivateRide(pickupLocation, pickupTime, dropoffTime,
-                        dropoffLocation, riderId, driverId);
-            } else if (type.equals("SHARED")) {
-                // parts[6] is several ids separated by ';'
-                String[] idsStr = parts[6].trim().split(";");
-                int[] riderIds = new int[idsStr.length];
-                for (int i = 0; i < idsStr.length; i++)
-                    riderIds[i] = Integer.parseInt(idsStr[i].trim());
-                scheduleSharedRide(pickupLocation, pickupTime, dropoffTime,
-                        dropoffLocation, riderIds, driverId);
-            } else {
-                return false; // invalid ride type
+                String type = parts[0].trim().toUpperCase();
+                String pickupLocation = parts[1].trim();
+                IDateTime pickupTime = parseDate(parts[2].trim());
+                IDateTime dropoffTime = parseDate(parts[3].trim());
+                String dropoffLocation = parts[4].trim();
+                int driverId = Integer.parseInt(parts[5].trim());
+
+                // Make a timSlot object
+                ITimeSlot timeSlot = new TimeSlot(pickupTime, dropoffTime);
+
+                int newId = -1;                                      
+                if (type.equals("PRIVATE")) {
+                    // parts[6] is a single rider id
+                    int riderId = Integer.parseInt(parts[6].trim());
+                    
+                    newId = schedulePrivateRide(pickupLocation, dropoffLocation, timeSlot, riderId, driverId);
+
+                } else if (type.equals("SHARED")) {
+                    // parts[6] is several ids separated by ';'
+                    String[] idsStr = parts[6].trim().split(";");
+                    int[] riderIds = new int[idsStr.length];
+                    for (int i = 0; i < idsStr.length; i++)
+                        riderIds[i] = Integer.parseInt(idsStr[i].trim());
+                   
+                    newId = scheduleSharedRide(pickupLocation, dropoffLocation, timeSlot, riderIds, driverId);
+                }
+
+                if (newId != -1)                                     // count only successes
+                    loadedCount++;
+
+            } catch (IllegalArgumentException e) {                  
+                // Bad date, bad number, or start not before end: skip this line and continue.
             }
-
         }
-        return true;
-    } catch (FileNotFoundException | RuntimeException e) {
-        return false;
+        return loadedCount;                                          
+
+    } catch (FileNotFoundException e) {                              
+        return -1;                                                   
     }
 }
 
@@ -706,3 +723,4 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
             default: throw new IllegalArgumentException("Unknown index: " + index);
         }
     }
+}
