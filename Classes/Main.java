@@ -68,14 +68,46 @@ private static Scanner input = new Scanner(System.in);
                  printList(system.getAllRidesAlphabetically(), "No rides found.");
                     break;
 
-                case 5:
-                    printList(system.getAllDrivers(), "No drivers found.");
+                case 5: 
+                    int personType = readPersonType();
+                    IPerson person;
+
+                    if (personType == 1) {
+                        int id = readInt("Rider ID: ");
+                        person = system.searchRiderById(id);
+                    } else  {
+                        int id = readInt("Driver ID: ");
+                        person = system.searchDriverById(id);
+                    } 
+
+                    if (person == null) {
+                        System.out.println("No person found with that ID.");
+                    } else {
+                        printList(person.getSchedule().inOrder(), "No rides scheduled.");
+                    }
                     break;
 
-                case 6:
-                    VehicleType vehicleType = readVehicleType();
-                    printList(system.searchDriversByVehicleType(vehicleType), "No drivers found with that vehicle type.");
+
+                case 6: 
+                    System.out.printf("%-25s %6s %8s %15s%n",
+                            "Index", "Size", "Height", "Minimum height");
+
+                    for (IndexName index : IndexName.values()) {
+                        int size = system.indexSize(index);
+                        int height = system.indexHeight(index);
+
+                        int minimumHeight = 0;
+                        int remaining = size;
+                        while (remaining > 0) {
+                            remaining = remaining / 2;
+                            minimumHeight++;
+                        }
+
+                        System.out.printf("%-25s %6d %8d %15d%n",
+                                index, size, height, minimumHeight);
+                    }
                     break;
+                
 
                 case 7:
                     int driverId = readInt("Driver ID: ");
@@ -108,11 +140,20 @@ private static Scanner input = new Scanner(System.in);
                         printList(system.searchRidesByPickupTimeRange(from, to), "No rides in that time range.");
                     break;
 
-                case 9:
-                    // Read pickup location and search.
-                    String location = readText("Pickup location: ");
-                    printList(system.searchRidesByPickupLocation(location), "No rides found at that pickup location.");
+                case 9: 
+                    VehicleType requestedType = readVehicleType();
+                    ITimeSlot requestedSlot = readTimeSlot();
+
+                    if (requestedSlot == null) {
+                        break;
+                    }
+
+                    LinkedList<IDriver> availableDrivers =
+                            system.findAvailableDrivers(requestedSlot, requestedType);
+
+                    printList(availableDrivers, "No drivers available for that time slot.");
                     break;
+
 
                 case 10:
                     System.out.println("What kind of ride?");
@@ -241,6 +282,24 @@ private static Scanner input = new Scanner(System.in);
                     return VehicleType.VAN;
                 default:
                     System.out.println("Invalid choice. Enter a number from 1 to 4.");
+            }
+        }
+    }
+
+    private static int readPersonType() {
+        while (true) {
+            System.out.println("1. Rider");
+            System.out.println("2. Driver");
+
+            int choice = readInt("Show schedule for 1. Rider or 2. Driver: ");
+
+            switch (choice) {
+                case 1:
+                    return 1;
+                case 2:
+                    return 2;
+                default:
+                    System.out.println("Invalid choice. Enter a number from 1 to 2.");
             }
         }
     }
