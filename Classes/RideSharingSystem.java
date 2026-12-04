@@ -318,7 +318,7 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
     }
 
 
-    //=====================================================================================dri
+    //=====================================================================================driver
     public boolean addDriver(IDriver driver) {
         if (driver == null) {
             return false;
@@ -474,7 +474,7 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
     }
 
 
-//===========================================================================================
+//===========================================================================================rides
     /**
      * Schedules a private ride for one rider with one driver.
      * Requirements:
@@ -689,11 +689,11 @@ private void addToHistory(IPerson person, IRide ride) {
     }
 
 
-    //===================================================================================
+    //===================================================================================done
     // Number of nodes visited when the rider-ID index is searched for this ID.
-public int nbKeyCompRiderById(int riderId) {
-        return riders.nbKeyComp(riderId);
-    }
+    public int nbKeyCompRiderById(int riderId) {
+            return riders.nbKeyComp(riderId);
+        }
 
     // Size of the index (for a BST inside a BST: the number of keys of the outer BST).
     public int indexSize(IndexName index) {
