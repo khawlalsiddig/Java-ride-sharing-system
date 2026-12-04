@@ -53,20 +53,21 @@ private static Scanner input = new Scanner(System.in);
                     break;
 
                 case 2:
-                    int riderId = readInt("Rider ID: ");
-                    IRider rider = system.searchRiderById(riderId);
-                    if (rider == null) {
-                        System.out.println("No rider found with that ID.");
-                    } else {
-                        System.out.println("The rider is: " + rider.getName());
-                        System.out.println("The number of key comparisons: " + system.nbKeyCompRiderById(riderId));
-                    }
-                    break;
+                     int riderId = readInt("Rider ID: ");
+                    IRider found = system.searchRiderById(riderId);
+                    int comparisons = system.nbKeyCompRiderById(riderId);
 
-                case 3:
-                    System.out.print("Home city: ");
-                    String homeCity = input.nextLine();
-                    printList(system.searchRidersByHomeCity(homeCity), "No riders found in that city.");
+                    if (found == null)
+                        System.out.println("No rider found with ID " + riderId + ".");
+                    else
+                        System.out.println(found);
+                    System.out.println("Key comparisons: " + comparisons);
+                    break;
+                
+
+                case 3: 
+                    String city = readText("Home city: ");
+                    printList(system.searchRidersByHomeCity(city), "No riders found in that city.");
                     break;
 
                 case 4:
@@ -115,20 +116,28 @@ private static Scanner input = new Scanner(System.in);
                 
 
                 case 7:
-                    int Id = readInt("Rider ID: ");
-                    if (system.searchRiderById(Id) != null) {
-                        System.out.println("A rider with that ID already exists. Rider not added.");
+                    int newRiderId = readInt("Rider ID: ");
+                    String riderName = readText("Full name: ");
+                    String riderEmail = readText("Email: ");
+                    String riderPhone = readText("Phone number (10 digits): ");
+                    String riderCity = readText("Home city: ");
+
+                    if (riderName.isEmpty() || riderCity.isEmpty()) {
+                        System.out.println("Rider not added: the name and the home city cannot be empty.");
                         break;
                     }
 
-                    String name = readText("Name: ");
-                    String email = readText("Email: ");
-                    String phoneNumber = readText("Phone number: ");
-                    String city = readText("Home city: ");
-                    IRider newRider = new Rider(Id, name, email, phoneNumber, city);
-                    system.addRider(newRider);
-                    System.out.println("Rider added successfully.");
+                    try {
+                        IRider newRider = new Rider(newRiderId, riderName, riderEmail, riderPhone, riderCity);
+                        if (system.addRider(newRider))
+                            System.out.println("Rider added successfully.");
+                        else
+                            System.out.println("Rider not added: a rider with ID " + newRiderId + " already exists.");
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Rider not added: " + e.getMessage());   // invalid phone number
+                    }
                     break;
+                
                     
 
                 case 8:
@@ -205,7 +214,7 @@ private static Scanner input = new Scanner(System.in);
                 case 12:
                     int riderIdToRemove = readInt("Rider ID to remove: ");
                     if (system.removeRider(riderIdToRemove))
-                        System.out.println("Rider #" + riderIdToRemove + " removed successfully.");
+                        System.out.println("Rider " + riderIdToRemove + " removed (their rides were updated too).");
                     else
                         System.out.println("No rider with ID " + riderIdToRemove + ".");
                     break;
