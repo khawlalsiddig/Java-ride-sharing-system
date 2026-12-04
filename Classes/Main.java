@@ -7,36 +7,46 @@ private static Scanner input = new Scanner(System.in);
     public static void main(String[] args) {
         RideSharingSystem system = new RideSharingSystem(); 
 
-         if (!system.loadRidersFromCSV(new File("riders_100.csv").getAbsolutePath())) {
-             System.out.println("Error loading riders data.");
-         }
-         if (!system.loadDriversFromCSV(new File("drivers_30.csv").getAbsolutePath())) {
-             System.out.println("Error loading drivers data.");
-         }
-         if (!system.loadRidesFromCSV(new File("rides_40.csv").getAbsolutePath())) {
-             System.out.println("Error loading rides data.");
-         }
+
+        // Load in this order and print how many records each file gave (-1 = file not opened).
+        int ridersLoaded = system.loadRidersFromCSV(new File("riders_100.csv").getAbsolutePath());
+        if (ridersLoaded == -1)
+            System.out.println("Error: could not open the riders file.");
+        else
+            System.out.println("Loaded " + ridersLoaded + " riders.");
+
+        int driversLoaded = system.loadDriversFromCSV(new File("drivers_30.csv").getAbsolutePath());
+        if (driversLoaded == -1)
+            System.out.println("Error: could not open the drivers file.");
+        else
+            System.out.println("Loaded " + driversLoaded + " drivers.");
+
+        int ridesLoaded = system.loadRidesFromCSV(new File("rides_40.csv").getAbsolutePath());
+        if (ridesLoaded == -1)
+            System.out.println("Error: could not open the rides file.");
+        else
+            System.out.println("Loaded " + ridesLoaded + " rides.");
 
         int choice;
 
         do {
             System.out.println("\n===== Ride Sharing System =====");
             System.out.println("1. List all riders");
-            System.out.println("2. Search riders by home city");
-            System.out.println("3. Search riders by name");
-            System.out.println("4. Add a rider");
-            System.out.println("5. List all drivers");
-            System.out.println("6. Search drivers by vehicle type");
-            System.out.println("7. Add a driver");
-            System.out.println("8. List all rides alphabetically");
-            System.out.println("9. Search rides by pickup location");
-            System.out.println("10. Search rides by rider name");
-            System.out.println("11. List shared ride participants");
-            System.out.println("12. Add a ride");
+            System.out.println("2. Search for a rider by ID (with key comparisons)");
+            System.out.println("3. Search riders by home city");
+            System.out.println("4. List all rides alphabetically by pickup location");
+            System.out.println("5. Show the schedule of a rider or a driver");
+            System.out.println("6. Show index sizes and heights");
+            System.out.println("7. Add a rider");
+            System.out.println("8. List rides in a pickup time range");
+            System.out.println("9. Find available drivers for a time slot");
+            System.out.println("10. Add a ride");
+            System.out.println("11. Cancel a ride");
+            System.out.println("12. Remove a rider");
+            System.out.println("0. Exit");
 
-            choice = readInt("Enter your choice(1-12) or 0 for exit: ");  // Read the choice as an integer
-            input.nextLine(); // Consume the newline character after reading the integer
-
+            choice = readInt("Enter your choice (0-12): ");
+            
             switch (choice) {
                 case 1:
                     printList(system.getAllRiders(), "No riders found.");
@@ -55,32 +65,49 @@ private static Scanner input = new Scanner(System.in);
                     break;
 
                 case 4:
-                
-                    int riderId = readInt("Rider ID: ");   
-                    String riderName = readText("Full name: ");
-                    String phoneNumber = readText("Phone number: ");
-                    String riderHomeCity = readText("Home city: ");
-                    String email = readText("Email: ");
-                    
-                try{
-                    if (system.addRider(new Rider(riderId, riderName,phoneNumber, email,riderHomeCity)))
-                        System.out.println("Rider added successfully.");
-                    else
-                        System.out.println("Failed adding the rider.");
+                 printList(system.getAllRidesAlphabetically(), "No rides found.");
+                    break;
 
-                  } catch (IllegalArgumentException e) {
-                        System.out.println("Error adding rider: " + e.getMessage());
+                case 5: 
+                    int personType = readPersonType();
+                    IPerson person;
+
+                    if (personType == 1) {
+                        int id = readInt("Rider ID: ");
+                        person = system.searchRiderById(id);
+                    } else  {
+                        int id = readInt("Driver ID: ");
+                        person = system.searchDriverById(id);
+                    } 
+
+                    if (person == null) {
+                        System.out.println("No person found with that ID.");
+                    } else {
+                        printList(person.getSchedule().inOrder(), "No rides scheduled.");
                     }
                     break;
 
-                case 5:
-                    printList(system.getAllDrivers(), "No drivers found.");
-                    break;
 
-                case 6:
-                    VehicleType vehicleType = readVehicleType();
-                    printList(system.searchDriversByVehicleType(vehicleType), "No drivers found with that vehicle type.");
+                case 6: 
+                    System.out.printf("%-25s %6s %8s %15s%n",
+                            "Index", "Size", "Height", "Minimum height");
+
+                    for (IndexName index : IndexName.values()) {
+                        int size = system.indexSize(index);
+                        int height = system.indexHeight(index);
+
+                        int minimumHeight = 0;
+                        int remaining = size;
+                        while (remaining > 0) {
+                            remaining = remaining / 2;
+                            minimumHeight++;
+                        }
+
+                        System.out.printf("%-25s %6d %8d %15d%n",
+                                index, size, height, minimumHeight);
+                    }
                     break;
+                
 
                 case 7:
                     int driverId = readInt("Driver ID: ");
@@ -105,68 +132,78 @@ private static Scanner input = new Scanner(System.in);
                     break;
 
                 case 8:
-                    printList(system.getAllRidesAlphabetically(), "No rides found.");
+                    IDateTime from = readDateTime("From (MM/DD/YYYY HH:MM): ");
+                    IDateTime to = readDateTime("To (MM/DD/YYYY HH:MM): ");
+                    if (from == null || to == null)
+                        System.out.println("Invalid date/time.");
+                    else
+                        printList(system.searchRidesByPickupTimeRange(from, to), "No rides in that time range.");
                     break;
 
-                case 9:
-                    // Read pickup location and search.
-                    String location = readText("Pickup location: ");
-                    printList(system.searchRidesByPickupLocation(location), "No rides found at that pickup location.");
+                case 9: 
+                    VehicleType requestedType = readVehicleType();
+                    ITimeSlot requestedSlot = readTimeSlot();
+
+                    if (requestedSlot == null) {
+                        break;
+                    }
+
+                    LinkedList<IDriver> availableDrivers =
+                            system.findAvailableDrivers(requestedSlot, requestedType);
+
+                    printList(availableDrivers, "No drivers available for that time slot.");
                     break;
+
 
                 case 10:
-                    // Read rider name and search.
-                    String riderNameForRideSearch = readText("Rider's full name: ");
-                    printList(system.searchRidesByRiderName(riderNameForRideSearch), "No rides found for that rider.");
+                    System.out.println("What kind of ride?");
+                    System.out.println("1. Private (one rider)");
+                    System.out.println("2. Shared (two or more riders)");
+                    int kind = readInt("Choice: ");
+                    if (kind != 1 && kind != 2) {
+                        System.out.println("Invalid ride type. Ride not added.");
+                        break;
+                    }
+
+                    String pickupLocation = readText("Pickup location: ");
+                    String dropoffLocation = readText("Drop-off location: ");
+                    ITimeSlot timeSlot = readTimeSlot();          // null if dates are invalid
+                    if (timeSlot == null) {
+                        System.out.println("Ride not added.");
+                        break;
+                    }
+                    int driverIdForRide = readInt("Driver ID: ");
+
+                    int newId;
+                    if (kind == 1) {
+                        int riderIdForRide = readInt("Rider ID: ");
+                        newId = system.schedulePrivateRide(pickupLocation, dropoffLocation, timeSlot, riderIdForRide, driverIdForRide);
+                    } else {
+                        int[] riderIds = readRiderIds("Rider IDs separated by commas (at least 2): ");
+                        if (riderIds == null) {
+                            System.out.println("Invalid rider IDs. Ride not added.");
+                            break;
+                        }
+                        newId = system.scheduleSharedRide(pickupLocation, dropoffLocation, timeSlot, riderIds, driverIdForRide);
+                    }
+                    // Check if the ride was scheduled successfully and print the ride ID or an error message.
+                    if (newId == -1)
+                        System.out.println("Failed to schedule the ride. Check that the rider(s) and driver exist the locations are not empty, and there is no schedule conflict.");
+                    else
+                        System.out.println("Ride scheduled successfully. Ride ID: " + newId);
+
                     break;
 
                 case 11:
-                    // Read pickup location and get participants.
-                    String pickUpLocation = readText("Pickup location of the shared ride: ");
-                    printList(system.getSharedRideParticipants(pickUpLocation),"No shared ride (or no riders) found at that pickup location.");
+                    int rideIdToCancel = readInt("Ride ID to cancel: ");
+                    if (system.cancelRide(rideIdToCancel))
+                        System.out.println("Ride #" + rideIdToCancel + " cancelled successfully.");
+                    else
+                        System.out.println("No ride with ID " + rideIdToCancel + ".");
                     break;
 
                 case 12:
-                    // Ask PRIVATE or SHARED.
-                    // Read the appropriate ride information.
-                    System.out.println("What kind of ride?");
-                    System.out.println("1. Private (one rider)");
-                    System.out.println("2. Shared (more than one rider)");
-                    int kind = readInt("Choice: ");
-
-                    if (kind != 1 && kind != 2) 
-                     System.out.println("Invalid ride type. Ride not added.");
-                    else {
-                        String pickupLocation = readText("Pickup location: ");
-                        IDateTime pickupTime = readDateTime("Pickup date/time (MM/DD/YYYY HH:MM): ");
-                        IDateTime dropoffTime = readDateTime("Drop-off date/time (MM/DD/YYYY HH:MM): ");
-                        String dropoffLocation = readText("Drop-off location: ");
-
-                    if (pickupTime == null || dropoffTime == null) //Don't add
-                         System.out.println("Invalid date/time. Ride not added.");
-                    else {//Add
-                        int driverIdForRideAdding = readInt("Driver ID: ");
-                        String failMessage = "Failed to schedule the ride. Check that the rider(s) and driver exist, "
-                                       +     "that pickup is before drop-off, and that there is no schedule conflict.";
-                        String result;
-
-                     if (kind == 1) {                                   // private ride
-                        int riderIdForRideAdding = readInt("Rider ID: ");
-                        boolean scheduled = system.schedulePrivateRide(pickupLocation, pickupTime,dropoffTime, dropoffLocation, riderIdForRideAdding, driverIdForRideAdding);
-                        result = scheduled ? "Ride scheduled successfully." : failMessage; } 
-                    else {                                            // shared ride
-                        int[] riderIds = readRiderIds("Rider IDs separated by commas (at least 2): ");
-                        if (riderIds == null || riderIds.length < 2) 
-                            result = "A shared ride needs at least 2 valid rider IDs. Ride not added.";
-        
-                        else {
-                            boolean scheduled = system.scheduleSharedRide(pickupLocation, pickupTime, dropoffTime, dropoffLocation, riderIds,driverIdForRideAdding);
-                            result = scheduled ? "Ride scheduled successfully." : failMessage;}
-
-                        }
-                System.out.println(result);
-                        }
-                    }
+                   System.out.print("hey");
                 break;
 
                 case 0:
@@ -224,6 +261,7 @@ private static Scanner input = new Scanner(System.in);
             }
         }
     }
+
     private static VehicleType readVehicleType() {
         while (true) {
             System.out.println("1. Sedan");
@@ -248,6 +286,24 @@ private static Scanner input = new Scanner(System.in);
         }
     }
 
+    private static int readPersonType() {
+        while (true) {
+            System.out.println("1. Rider");
+            System.out.println("2. Driver");
+
+            int choice = readInt("Show schedule for 1. Rider or 2. Driver: ");
+
+            switch (choice) {
+                case 1:
+                    return 1;
+                case 2:
+                    return 2;
+                default:
+                    System.out.println("Invalid choice. Enter a number from 1 to 2.");
+            }
+        }
+    }
+
     /** Reads "MM/DD/YYYY HH:MM" and returns a DateTime, or null if the text is invalid. */
     private static IDateTime readDateTime(String prompt) {
         String text = readText(prompt);
@@ -258,8 +314,8 @@ private static Scanner input = new Scanner(System.in);
             return new DateTime(Integer.parseInt(date[2]), Integer.parseInt(date[0]),
                                 Integer.parseInt(date[1]), Integer.parseInt(time[0]),
                                 Integer.parseInt(time[1]));
-        } catch (IllegalArgumentException e) {
-            System.out.println(e.getMessage());
+        } catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e) {
+            System.out.println("Invalid date/time. Use MM/DD/YYYY HH:MM.");
             return null;
         }
     }
@@ -279,6 +335,20 @@ private static Scanner input = new Scanner(System.in);
             return null;
         }
         return ids;
+    }
+
+ // Reads pickup and drop-off date/times and builds a TimeSlot, or returns null if invalid.
+    private static ITimeSlot readTimeSlot() {
+        IDateTime start = readDateTime("Pickup date/time (MM/DD/YYYY HH:MM): ");
+        IDateTime end = readDateTime("Drop-off date/time (MM/DD/YYYY HH:MM): ");
+        if (start == null || end == null)
+            return null;
+        try {
+            return new TimeSlot(start, end);       // throws if start is not before end
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+            return null;
+        }
     }
 
 }

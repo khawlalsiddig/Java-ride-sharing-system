@@ -5592,3 +5592,20 @@ WARNING: Unmatched cancel notification for request id 1
 
 2026.12.04 17:41:40 INFO  time: code lens generation in 1.96s
 2026.12.04 17:41:40 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.04 17:44:03 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.04 17:44:03 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.04 17:44:03 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+Dec 04, 2026 5:44:04 PM org.eclipse.lsp4j.jsonrpc.RemoteEndpoint handleCancellation
+WARNING: Unmatched cancel notification for request id 22
+2026.12.04 17:44:04 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.04 17:44:04 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.04 17:44:04 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+Dec 04, 2026 5:44:04 PM org.eclipse.lsp4j.jsonrpc.RemoteEndpoint handleCancellation
+WARNING: Unmatched cancel notification for request id 24
+2026.12.04 17:44:09 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.04 17:44:09 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.04 17:44:09 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.04 17:44:09 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.04 17:44:09 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.04 17:44:09 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.
+2026.12.04 17:44:09 INFO  no build target found for C:\Users\rawan\OneDrive\Desktop\DS Project\Java-ride-sharing-system\Classes\RideSharingSystem.java. Using fallback presentation compiler.

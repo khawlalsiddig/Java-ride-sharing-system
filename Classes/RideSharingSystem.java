@@ -115,44 +115,61 @@ private int nextRideId;
             return -1;
         }
     }
-        
 
-public boolean loadRidesFromCSV(String ridesFilePath) {
+        
+// Each load method skips lines that cannot be parsed or added, and returns
+// the number of records added, or -1 if the file cannot be opened.
+// Schedules each line with schedulePrivateRide/scheduleSharedRide, in file order.
+public int loadRidesFromCSV(String ridesFilePath) {
+    int loadedCount = 0;
+
     try (Scanner scanner = new Scanner(new File(ridesFilePath))) {
         while (scanner.hasNextLine()) {
             String line = scanner.nextLine().trim();
             if (line.isEmpty()) continue;
-            String[] parts = line.split(",", -1);
-            if (parts.length < 7) return false;
 
-            String type = parts[0].trim().toUpperCase();
-            String pickupLocation = parts[1].trim();
-            IDateTime pickupTime = parseDate(parts[2].trim());
-            IDateTime dropoffTime = parseDate(parts[3].trim());
-            String dropoffLocation = parts[4].trim();
-            int driverId = Integer.parseInt(parts[5].trim());
+            try {                                                    //Bad line continues to next line, no exception thrown
+                String[] parts = line.split(",", -1);
+                if (parts.length != 7) continue;                     
 
-            if (type.equals("PRIVATE")) {
-                // parts[6] is a single rider id
-                int riderId = Integer.parseInt(parts[6].trim());
-                schedulePrivateRide(pickupLocation, pickupTime, dropoffTime,
-                        dropoffLocation, riderId, driverId);
-            } else if (type.equals("SHARED")) {
-                // parts[6] is several ids separated by ';'
-                String[] idsStr = parts[6].trim().split(";");
-                int[] riderIds = new int[idsStr.length];
-                for (int i = 0; i < idsStr.length; i++)
-                    riderIds[i] = Integer.parseInt(idsStr[i].trim());
-                scheduleSharedRide(pickupLocation, pickupTime, dropoffTime,
-                        dropoffLocation, riderIds, driverId);
-            } else {
-                return false; // invalid ride type
+                String type = parts[0].trim().toUpperCase();
+                String pickupLocation = parts[1].trim();
+                IDateTime pickupTime = parseDate(parts[2].trim());
+                IDateTime dropoffTime = parseDate(parts[3].trim());
+                String dropoffLocation = parts[4].trim();
+                int driverId = Integer.parseInt(parts[5].trim());
+
+                // Make a timSlot object
+                ITimeSlot timeSlot = new TimeSlot(pickupTime, dropoffTime);
+
+                int newId = -1;                                      
+                if (type.equals("PRIVATE")) {
+                    // parts[6] is a single rider id
+                    int riderId = Integer.parseInt(parts[6].trim());
+                    
+                    newId = schedulePrivateRide(pickupLocation, dropoffLocation, timeSlot, riderId, driverId);
+
+                } else if (type.equals("SHARED")) {
+                    // parts[6] is several ids separated by ';'
+                    String[] idsStr = parts[6].trim().split(";");
+                    int[] riderIds = new int[idsStr.length];
+                    for (int i = 0; i < idsStr.length; i++)
+                        riderIds[i] = Integer.parseInt(idsStr[i].trim());
+                   
+                    newId = scheduleSharedRide(pickupLocation, dropoffLocation, timeSlot, riderIds, driverId);
+                }
+
+                if (newId != -1)                                     // count only successes
+                    loadedCount++;
+
+            } catch (IllegalArgumentException e) {                  
+                // Bad date, bad number, or start not before end: skip this line and continue.
             }
-
         }
-        return true;
-    } catch (FileNotFoundException | RuntimeException e) {
-        return false;
+        return loadedCount;                                          
+
+    } catch (FileNotFoundException e) {                              
+        return -1;                                                   
     }
 }
 
@@ -170,7 +187,7 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
         return new DateTime(year, month, day, hour, minute);
     }
 
-    // ============================================================ helpers for non-unique indexes
+    // ========================= helpers for non-unique indexes =========================
     // These three small methods work for ANY index of type IBST<K, IBST<Integer, T>>.
 
     // Adds obj under key: reuse the key's inner BST if it exists, otherwise create it.
@@ -201,8 +218,8 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
         return new LinkedList<T>();
     }
 
-        // Deletes a ride everywhere: from the schedules of its driver and riders, and from the ride indexes.
-  private void deleteRide(IRide ride) {
+     // Deletes a ride everywhere: from the schedules of its driver and riders, and from the ride indexes.
+    private void deleteRide(IRide ride) {
         removeFromSchedule(ride.getDriver(), ride);
 
         if (ride instanceof IPrivateRide) {
@@ -232,8 +249,32 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
             schedule.removeKey(ride.getTimeSlot());
     }
 
+// Takes a list of small BSTs and puts all their items into one list, in order.
+    private static <T> LinkedList<T> combineTrees(LinkedList<IBST<Integer, T>> trees) {
+        LinkedList<T> result = new LinkedList<T>();
+        if (trees.empty())
+            return result;
+        trees.findFirst();
+        while (true) {
+            LinkedList<T> items = trees.retrieve().inOrder();   // items of this small BST, sorted by ID
+            if (!items.empty()) {
+                items.findFirst();
+                while (true) {
+                    result.insert(items.retrieve());   // insert adds after current = at the end
+                    if (items.last())
+                        break;
+                    items.findNext();
+                }
+            }
+            if (trees.last())
+                break;
+            trees.findNext();
+        }
+        return result;
+    }
 
-    //===========================================================================================rider
+
+    //======================== rider =========================
     // Adds a rider to the three indexes. Returns false if the ID already exists.
     @Override
     public boolean addRider(IRider rider) {
@@ -318,7 +359,7 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
     }
 
 
-    //=====================================================================================driver
+    //=====================================================================================dri
     public boolean addDriver(IDriver driver) {
         if (driver == null) {
             return false;
@@ -474,226 +515,182 @@ public boolean loadRidesFromCSV(String ridesFilePath) {
     }
 
 
-//===========================================================================================rides
-    /**
-     * Schedules a private ride for one rider with one driver.
-     * Requirements:
-     * - The rider must exist.
-     * - The driver must exist.
-     * - The ride must not conflict with the rider's current schedule.
-     * - The ride must not conflict with the driver's current schedule.
-     * It returns true if scheduled; false otherwise
-     */
-    public int schedulePrivateRide(String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int riderId, int driverId) {
-        if(timeSlot == null )
-            return -1;
-           //rider and driver existence checks frist
-        IRider rider = searchRiderById(riderId);     
-        IDriver driver = searchDriverById(driverId);
-        if (rider == null || driver == null) 
-            return -1;
-            //The ride must not conflict with the rider's current schedule.
-            // The ride must not conflict with the driver's current schedule.
-       if (rider.getSchedule().findKey(timeSlot) || driver.getSchedule().findKey(timeSlot))
-            return -1;
+//======================== ride =========================
 
-        PrivateRide ride;
-        try {   // the constructor rejects blank locations, before an ID is used
-          ride = new PrivateRide(nextRideId, pickupLocation, dropoffLocation,
-                           timeSlot, rider, driver);
-        } catch (IllegalArgumentException e) {
-          return -1;
-      } 
+     // The rider and driver must exist and the time slot must not conflict with
+	// either schedule (checked with getSchedule().findKey). Returns the new ride ID, or -1.
+	public int schedulePrivateRide(String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int riderId, int driverId){
+    //Check if the time slot is null. If it is, return -1.
+    if  (timeSlot == null) 
+        return -1;
 
-        rides.insert(ride.getRideId(), ride); //ById Tree adding 
+    //Check if the rider and driver exist in the system. If either does not exist, return -1.
+    IRider rider = searchRiderById(riderId);
+    IDriver driver = searchDriverById(driverId);
+    if (rider == null || driver == null)
+        return -1;
 
-        if (ridesByPickupLocation.findKey(pickupLocation)) {
-         ridesByPickupLocation.retrieve().insert(ride.getRideId(), ride);
-        } else {
-        IBST<Integer, IRide> inner = new BST<>();
-        inner.insert(ride.getRideId(), ride);
-        ridesByPickupLocation.insert(pickupLocation, inner);
-    }
-       if (ridesByPickupTime.findKey(timeSlot.getStart())) {
-         ridesByPickupTime.retrieve().insert(ride.getRideId(), ride);
-        } else {
-            IBST<Integer, IRide> inner = new BST<>();
-        inner.insert(ride.getRideId(), ride);
-        ridesByPickupTime.insert(timeSlot.getStart(), inner);
-        }
-
-        rider.getSchedule().insert(timeSlot, ride);
-        driver.getSchedule().insert(timeSlot, ride);
-
-        nextRideId++;
-        return ride.getRideId();
-    }
-
-
-
-    /**
-     * Schedules a shared ride for multiple riders with one driver.
-     * Requirements:
-     * - All riders must exist.
-     * - The driver must exist.
-     * - The ride must not conflict with any listed rider's schedule.
-     * - The ride must not conflict with the driver's current schedule.
-     * It returns true if scheduled; false otherwise
-     */
-    public boolean scheduleSharedRide(String pickupLocation, IDateTime pickupTime, IDateTime dropoffTime, String dropoffLocation, int[] riderIds, int driverId){
-        if(riderIds == null || riderIds.length ==0 || pickupTime == null || dropoffTime == null || pickupTime.compareTo(dropoffTime) > 0)
-            return false;
-
-           //riders and driver existence checks frist
-        IRider[] ridersList = new IRider[riderIds.length];
-
-        for(int i=0; i<riderIds.length; i++){
-        IRider rider = riders.findById(riderIds[i]);
-            if (rider == null) //All riders must exist
-                return false;
-            ridersList[i] =rider;
-
-            for (int j = 0; j < i; j++) {
-            if (riderIds[j] == riderIds[i]) //Same rider listed twice
-                return false; }
-          }       
-      
-        IDriver driver = drivers.findById(driverId);
-        if ( driver == null) //Driver must exist
-            return false;
-
-        // The ride must not conflict with any listed rider's schedule..
-        // The ride must not conflict with the driver's current schedule.
-        if (hasSharedConflict(riderIds, driverId,pickupTime, dropoffTime)) 
-            return false;
-
-        SharedRide ride;
+    //Check if the time slot conflicts with either the rider's or driver's schedule. If there is a conflict, return -1.
+    if (rider.getSchedule().findKey(timeSlot) || driver.getSchedule().findKey(timeSlot))
+        return -1;
+    //Create a new ride object
+    PrivateRide ride;
         try {
-            ride = new SharedRide(pickupLocation, pickupTime, dropoffTime, dropoffLocation, driver);
+            ride = new PrivateRide(nextRideId, pickupLocation, dropoffLocation, timeSlot, rider, driver);
         } catch (IllegalArgumentException e) {
-            return false;
+            return -1;
         }
-        for (int i = 0; i < ridersList.length; i++) {
-            ride.addParticipant(ridersList[i]);
-            addToHistory(ridersList[i], ride);
-        }
-        rides.addRide(ride);
-        addToHistory(driver, ride);
-        return true;
-
-    }
-
-    //Usefull private methods for Conflict detection 
-    private boolean overlaps(IDateTime pickOld, IDateTime dropOld, IDateTime pickNew, IDateTime dropNew) {
-        return pickOld.compareTo(dropNew) < 0 && pickNew.compareTo(dropOld)< 0;
-    }
-
-    private boolean hasPrivateConflict(int riderId, int driverId,IDateTime pickup, IDateTime dropoff) {
-    LinkedList<IRide> all = rides.getAllAlphabetically();
-    if (all.empty()) 
-        return false;
     
-    all.findFirst();
-    while (true) {
-        IRide existing = all.retrieve();
+    //Add the ride to the rides index trees and to the schedules of the rider and driver.
+    rider.getSchedule().insert(timeSlot, ride);
+    driver.getSchedule().insert(timeSlot, ride);
 
-        if (overlaps(pickup, dropoff,existing.getPickupTime(),existing.getDropoffTime())) {
-            if (existing.getDriver().getId() == driverId || existing.hasRider(riderId))
-                return true;
-        }
-        if (all.last()) 
-            break;
-        all.findNext();
+    int id = ride.getRideId();
+    rides.insert(id, ride);
+    addToIndex(ridesByPickupLocation, pickupLocation, id, ride);
+    addToIndex(ridesByPickupTime, timeSlot.getStart(), id, ride);
+
+    // Increment nextRideId for the next ride to be scheduled
+    nextRideId++;
+    return id;
+
     }
-    return false;
-}
 
-private boolean hasSharedConflict(int[] riderIds, int driverId,IDateTime pickup, IDateTime dropoff){
-LinkedList<IRide> all = rides.getAllAlphabetically();
+	// Same rules for every rider; riderIds must hold at least two IDs and no
+	// duplicates. If any check fails nothing changes. Returns the new ride ID, or -1.
+	public int scheduleSharedRide(String pickupLocation, String dropoffLocation, ITimeSlot timeSlot, int[] riderIds, int driverId){
+     if ( timeSlot == null || riderIds == null || riderIds.length < 2)
+        return -1;
+    //Check if the driver exist in the system and not already scheduled for the same time slot. If either does not exist, return -1.
+    IDriver driver = searchDriverById(driverId);
+    if ( driver == null || driver.getSchedule().findKey(timeSlot))
+        return -1;
 
-    if (all.empty()) 
-        return false;
-
-    all.findFirst();
-    while (true) { //Going through the Rides to check for conflicts
-        IRide existing = all.retrieve();
-
-            if (overlaps(pickup, dropoff,existing.getPickupTime(),existing.getDropoffTime())) {
-                if (existing.getDriver().getId() == driverId )
-                    return true;
-
-                for (int i =0; i<riderIds.length;i++){//Going through the riderIds
-                    if (existing.hasRider(riderIds[i]))
-                        return true;
-                }
+    //Check if all the riders exist in the system and not already scheduled for the same time slot. If any rider does not exist or has a conflicting schedule, return -1.
+    IRider[] ridersList = new IRider[riderIds.length];
+        for (int i = 0; i < riderIds.length; i++) {
+            for (int j = 0; j < i; j++) {
+                if (riderIds[j] == riderIds[i])        // same rider listed twice
+                    return -1;
             }
-            if (all.last()) 
-            break;
-        all.findNext();
-     }
-    return false;
-}
-
-private void addToHistory(IPerson person, IRide ride) {
-        LinkedList<IRide> history = person.getRideHistory();
-        if (!history.empty()) {
-            history.findFirst();
-            while (!history.last()) {
-                history.findNext();
-            }
+            IRider rider = searchRiderById(riderIds[i]);
+            if (rider == null || rider.getSchedule().findKey(timeSlot)) 
+                return -1;
+            ridersList[i] = rider;                     // add to array for later use
         }
-        history.insert(ride);
+
+    //Create a new shared ride object
+    SharedRide ride;
+        try {
+            ride = new SharedRide(nextRideId, pickupLocation, dropoffLocation, timeSlot, driver);
+        } catch (IllegalArgumentException e) {
+            return -1;
+        }
+    
+    //Add the ride to the rides index trees and to the schedules of the driver and all riders.
+    driver.getSchedule().insert(timeSlot, ride);   
+    for (IRider iRider : ridersList) {
+        ride.addParticipant(iRider);
+        iRider.getSchedule().insert(timeSlot, ride);}
+
+    int id = ride.getRideId();
+    rides.insert(id, ride);
+    addToIndex(ridesByPickupLocation, pickupLocation, id, ride);
+    addToIndex(ridesByPickupTime, timeSlot.getStart(), id, ride);
+
+    // Increment nextRideId for the next ride to be scheduled
+    nextRideId++;
+    return id;
+
+
     }
 
+	// Deletes the ride from every index and from the schedules of its driver and riders.
+	// Returns false if there is no ride with this ID.
+	public boolean cancelRide(int rideId){
+    if (!rides.findKey(rideId))          // no ride with this ID
+            return false;
+    deleteRide(rides.retrieve()); 
+    return true;
 
-
-    //Searches for all rides whose pickup location matches the given location (may return multiple if pickup locations repeat).
-    public LinkedList<IRide> searchRidesByPickupLocation(String pickupLocation){
-         return rides.findByPickupLocation(pickupLocation);
     }
 
-    //Searches for all rides that involve a rider with the given name.
-    public LinkedList<IRide> searchRidesByRiderName(String riderName){
-        return rides.findByRiderName(riderName);
+	// Rides from the pickup location, sorted by ride ID.
+	public LinkedList<IRide> searchRidesByPickupLocation(String pickupLocation){
+        return findInIndex(ridesByPickupLocation, pickupLocation);
     }
 
-    //Returns all riders registered on a shared ride identified by its pickup location.
-    public LinkedList<IRider> getSharedRideParticipants(String pickupLocation){
-        LinkedList<IRide> matches = rides.findByPickupLocation(pickupLocation);
-        LinkedList <IRider> allParticipants = new LinkedList <IRider> ();
-         if (!matches.empty()) {
-            matches.findFirst();
+	// Rides of any rider with this full name (found through the riders' schedules),
+	// each ride once, sorted by ride ID.
+	public LinkedList<IRide> searchRidesByRiderName(String riderName){
+
+        IBST<Integer, IRide> tmp = new BST<Integer, IRide>(); //BST to hold unique rides found for riders with the given name
+
+        LinkedList<IRider> sameName = findInIndex(ridersByName, riderName); //LinkdedList of all riders with the given name
+
+         if (!sameName.empty()) { //If there are riders with the given name, loop through them and add their rides to the tmp BST
+            sameName.findFirst();
             while (true) {
-                if (matches.retrieve() instanceof ISharedRide) {
-                LinkedList <IRider> currentLinkedList=((ISharedRide) matches.retrieve()).getParticipants();
-                currentLinkedList.findFirst();
-                while (true){
-                   allParticipants.insert(currentLinkedList.retrieve());
-                if(currentLinkedList.last())
-                    break;
-                currentLinkedList.findNext();
+                LinkedList<IRide> schedule = sameName.retrieve().getSchedule().inOrder();
+                if (!schedule.empty()) {
+                    schedule.findFirst();
+                    while (true) {
+                        IRide ride = schedule.retrieve();
+                        tmp.insert(ride.getRideId(), ride);   // here duplicate shared ride ignored by insert()
+                        if (schedule.last())
+                            break;
+                        schedule.findNext();
+                    }
                 }
-
-                }
-                if (matches.last()) 
+                if (sameName.last())
                     break;
-                matches.findNext();
+                sameName.findNext();
             }
-        }
-        return  allParticipants;           // nothing found
+    }
+        return tmp.inOrder();
     }
 
-    //Returns all rides (private and shared) alphabetically ordered by pickup location.
-    public LinkedList<IRide> getAllRidesAlphabetically(){
-         return rides.getAllAlphabetically();
+	// Participants of the shared ride with this ID, sorted by rider ID.
+	public LinkedList<IRider> getSharedRideParticipants(int rideId){
+        //Check if the ride exist and shared ride. If not, return an empty list.
+
+        if (!rides.findKey(rideId))  // if ride is not found, return empty list
+            return new LinkedList<IRider>();
+
+        IRide ride = rides.retrieve(); //if found, findKey returns true and put the current on the ride, retrieve the ride object
+        if (!(ride instanceof ISharedRide))  // if not shared ride, return empty list
+            return new LinkedList<IRider>();
+        
+        // If it is a shared ride, cast the ride to ISharedRide and return the participants.
+        ISharedRide sharedRide = (ISharedRide) ride; 
+        return sharedRide.getParticipants();
     }
+
+
+	// All rides, alphabetically by pickup location (ties by ride ID).
+	public LinkedList<IRide> getAllRidesAlphabetically(){
+         return combineTrees(ridesByPickupLocation.inOrder());
+    }
+
+	// Rides with from <= pickup date/time <= to, sorted by pickup date/time, then ride ID.
+	public LinkedList<IRide> searchRidesByPickupTimeRange(IDateTime from, IDateTime to){
+        if (from == null || to == null)
+            return new LinkedList<IRide>();
+
+        LinkedList<IBST<Integer, IRide>> treesInRange = ridesByPickupTime.rangeSearch(from, to);
+        return combineTrees(treesInRange);
+    }
+
+ 
+
+
 
 
     //===================================================================================done
     // Number of nodes visited when the rider-ID index is searched for this ID.
-    public int nbKeyCompRiderById(int riderId) {
-            return riders.nbKeyComp(riderId);
-        }
+public int nbKeyCompRiderById(int riderId) {
+        return riders.nbKeyComp(riderId);
+    }
 
     // Size of the index (for a BST inside a BST: the number of keys of the outer BST).
     public int indexSize(IndexName index) {
@@ -726,3 +723,4 @@ private void addToHistory(IPerson person, IRide ride) {
             default: throw new IllegalArgumentException("Unknown index: " + index);
         }
     }
+}
