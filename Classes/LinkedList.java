@@ -37,7 +37,7 @@ public class LinkedList<T> {
     }
    
    public void insert(T e){
-       Node<T> n = new Node(e);
+       Node<T> n = new Node<T>(e);
         if (head == null) {
             head = current = n;
       } else {

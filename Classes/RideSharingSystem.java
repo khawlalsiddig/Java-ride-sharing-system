@@ -1,7 +1,6 @@
 
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.io.IOException;
 import java.util.Scanner;
 
 public class RideSharingSystem implements IRideSharingSystem {
@@ -359,7 +358,7 @@ public int loadRidesFromCSV(String ridesFilePath) {
     }
 
 
-    //=====================================================================================dri
+    //================================driver=================================
     public boolean addDriver(IDriver driver) {
         if (driver == null) {
             return false;
@@ -413,7 +412,6 @@ public int loadRidesFromCSV(String ridesFilePath) {
         if (!drivers.findKey(driverId)) {
             return null;
         }
-
         return drivers.retrieve();
     }
 
@@ -424,7 +422,6 @@ public int loadRidesFromCSV(String ridesFilePath) {
         if (vehicleType == null || !driversByType.findKey(vehicleType)) {
             return result;
         }
-
         IBST<Integer, IDriver> driversOfType = driversByType.retrieve();
         return driversOfType.inOrder();
     }
@@ -441,7 +438,6 @@ public int loadRidesFromCSV(String ridesFilePath) {
         }
 
         IDriver driver = drivers.retrieve();
-
         LinkedList<IRide> assignedRides = driver.getSchedule().inOrder();
 
         if (!assignedRides.empty()) {
@@ -683,10 +679,6 @@ public int loadRidesFromCSV(String ridesFilePath) {
 
  
 
-
-
-
-    //===================================================================================done
     // Number of nodes visited when the rider-ID index is searched for this ID.
 public int nbKeyCompRiderById(int riderId) {
         return riders.nbKeyComp(riderId);

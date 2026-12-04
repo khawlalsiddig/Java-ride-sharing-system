@@ -32,11 +32,11 @@ private static Scanner input = new Scanner(System.in);
         do {
             System.out.println("\n===== Ride Sharing System =====");
             System.out.println("1. List all riders");
-            System.out.println("2. Search for a rider by ID (with key comparisons)");
-            System.out.println("3. Search riders by home city");
+            System.out.println("2. Search for a rider by ID, and show the number of key comparisons the search made");
+            System.out.println("3. Search for riders by home city");
             System.out.println("4. List all rides alphabetically by pickup location");
             System.out.println("5. Show the schedule of a rider or a driver");
-            System.out.println("6. Show index sizes and heights");
+            System.out.println("6. Show index sizes and heights");// here
             System.out.println("7. Add a rider");
             System.out.println("8. List rides in a pickup time range");
             System.out.println("9. Find available drivers for a time slot");
@@ -53,15 +53,20 @@ private static Scanner input = new Scanner(System.in);
                     break;
 
                 case 2:
-                    System.out.print("Home city: ");
-                    String homeCity = input.nextLine();
-                    printList(system.searchRidersByHomeCity(homeCity), "No riders found in that city.");
+                    int riderId = readInt("Rider ID: ");
+                    IRider rider = system.searchRiderById(riderId);
+                    if (rider == null) {
+                        System.out.println("No rider found with that ID.");
+                    } else {
+                        System.out.println("The rider is: " + rider.getName());
+                        System.out.println("The number of key comparisons: " + system.nbKeyCompRiderById(riderId));
+                    }
                     break;
 
                 case 3:
-                    System.out.print("Rider's full name: ");
-                    String name = input.nextLine();
-                    printList(system.searchRidersByName(name), "No riders found with that name.");
+                    System.out.print("Home city: ");
+                    String homeCity = input.nextLine();
+                    printList(system.searchRidersByHomeCity(homeCity), "No riders found in that city.");
                     break;
 
                 case 4:
@@ -110,26 +115,21 @@ private static Scanner input = new Scanner(System.in);
                 
 
                 case 7:
-                    int driverId = readInt("Driver ID: ");
-                    String driverName = readText("Full name: ");
-                    String driverPhoneNumber = readText("Phone number: ");
-                    String vehiclePlate = readText("Vehicle plate: ");
-                    VehicleType driverVehicleType = readVehicleType();
-
-                    try {
-
-                        Driver newDriver = new Driver(driverId, driverName, driverPhoneNumber, vehiclePlate, driverVehicleType);
-                        
-                        if(system.addDriver(newDriver)) {
-                            System.out.println("Driver added successfully.");
-                        } else {
-                            System.out.println("Error adding driver");
-                        }
-
-                    } catch (IllegalArgumentException e) {
-                        System.out.println("Error adding driver: " + e.getMessage());
+                    int Id = readInt("Rider ID: ");
+                    if (system.searchRiderById(Id) != null) {
+                        System.out.println("A rider with that ID already exists. Rider not added.");
+                        break;
                     }
+
+                    String name = readText("Name: ");
+                    String email = readText("Email: ");
+                    String phoneNumber = readText("Phone number: ");
+                    String city = readText("Home city: ");
+                    IRider newRider = new Rider(Id, name, email, phoneNumber, city);
+                    system.addRider(newRider);
+                    System.out.println("Rider added successfully.");
                     break;
+                    
 
                 case 8:
                     IDateTime from = readDateTime("From (MM/DD/YYYY HH:MM): ");
@@ -203,8 +203,12 @@ private static Scanner input = new Scanner(System.in);
                     break;
 
                 case 12:
-                   System.out.print("hey");
-                break;
+                    int riderIdToRemove = readInt("Rider ID to remove: ");
+                    if (system.removeRider(riderIdToRemove))
+                        System.out.println("Rider #" + riderIdToRemove + " removed successfully.");
+                    else
+                        System.out.println("No rider with ID " + riderIdToRemove + ".");
+                    break;
 
                 case 0:
                     System.out.println("Goodbye!");
