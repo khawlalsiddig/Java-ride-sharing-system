@@ -67,6 +67,7 @@ private int nextRideId;
                 }
             }
 
+            riders = buildBalancedIdIndex(riders, new IRider[riders.size()]);
             return loadedCount;
         } catch (FileNotFoundException e) {
             return -1;
@@ -109,9 +110,11 @@ private int nextRideId;
                 }
             }
 
+            drivers = buildBalancedIdIndex(drivers, new IDriver[drivers.size()]);
             return loadedCount;
         } catch (FileNotFoundException e) {
             return -1;
+            
         }
     }
 
@@ -714,5 +717,43 @@ public int nbKeyCompRiderById(int riderId) {
             case RIDES_BY_PICKUP_TIME:     return ridesByPickupTime.height();
             default: throw new IllegalArgumentException("Unknown index: " + index);
         }
+    }
+
+    private <P extends IPerson> IBST<Integer, P> buildBalancedIdIndex(IBST<Integer, P> original, P[] sorted) {
+
+        IBST<Integer, P> balanced = new BST<>();
+
+        if (original.empty()) {
+            return balanced;
+        }
+
+        LinkedList<P> people = original.inOrder();
+        people.findFirst();
+
+        for (int i = 0; i < sorted.length; i++) {
+            sorted[i] = people.retrieve();
+
+            if (!people.last()) {
+                people.findNext();
+            }
+        }
+
+        insertMiddleFirst(balanced, sorted, 0, sorted.length - 1);
+        return balanced;
+    }
+
+    private <P extends IPerson> void insertMiddleFirst(
+            IBST<Integer, P> tree, P[] sorted, int low, int high) {
+
+        if (low > high) {
+            return;
+        }
+
+        int middle = low + (high - low) / 2;
+        P person = sorted[middle];
+        tree.insert(person.getId(), person);
+
+        insertMiddleFirst(tree, sorted, low, middle - 1);
+        insertMiddleFirst(tree, sorted, middle + 1, high);
     }
 }
